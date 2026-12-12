@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { TrendingUp, Search, LogOut, Sun, Moon } from "lucide-react";
 
-const API_BASE = "https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#/";
+const API_BASE = "https://equity-atlas-nse-market-intelligence-b29v.vercel.app";
 
 function getStoredToken() {
   for (let i = 0; i < sessionStorage.length; i++) {

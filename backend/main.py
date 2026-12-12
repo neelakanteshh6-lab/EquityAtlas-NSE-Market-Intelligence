@@ -12,6 +12,24 @@ from database import SessionLocal, init_db, Sector, Stock, User, WatchlistItem
 from auth import get_password_hash, verify_password, create_access_token, get_current_user
 
 init_db()
+try:
+    _db = SessionLocal()
+    if _db.query(Sector).count() == 0:
+        import seed_data
+        if hasattr(seed_data, "seed"):
+            seed_data.seed()
+    if not _db.query(User).filter(User.email == "demo@equityatlas.in").first():
+        _db.add(
+            User(
+                full_name="Demo Investor",
+                email="demo@equityatlas.in",
+                hashed_password=get_password_hash("123456"),
+            )
+        )
+        _db.commit()
+    _db.close()
+except Exception:
+    pass
 
 app = FastAPI(title="EquityAtlas API")
 

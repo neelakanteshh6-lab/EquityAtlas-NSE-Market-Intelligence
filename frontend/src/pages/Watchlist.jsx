@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
-const API_BASE = "https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#/";
+const API_BASE = "https://equity-atlas-nse-market-intelligence-b29v.vercel.app";
 
 export default function Watchlist({ darkMode }) {
   const [stocks, setStocks] = useState([]);
