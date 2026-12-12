@@ -1,3 +1,26 @@
+import os
+import shutil
+from sqlalchemy import create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SOURCE_DB = os.path.join(BASE_DIR, "equityatlas.db")
+
+if os.environ.get("VERCEL"):
+    DB_PATH = "/tmp/equityatlas.db"
+    if not os.path.exists(DB_PATH) and os.path.exists(SOURCE_DB):
+        shutil.copy2(SOURCE_DB, DB_PATH)
+else:
+    DB_PATH = SOURCE_DB
+
+SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
+
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
+
 from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 from datetime import datetime

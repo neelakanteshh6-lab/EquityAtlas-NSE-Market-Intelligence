@@ -5,6 +5,7 @@ import urllib.parse
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 import pandas as pd
 import yfinance as yf
@@ -12,6 +13,17 @@ from database import SessionLocal, init_db, Sector, Subsector, Stock, User, Watc
 from auth import get_password_hash, verify_password, create_access_token, get_current_user
 
 init_db()
+
+# Auto-seed 12 NSE sectors if running on an empty serverless /tmp database
+try:
+    _db = SessionLocal()
+    if _db.query(Sector).count() == 0:
+        import seed_data
+        if hasattr(seed_data, "seed"):
+            seed_data.seed()
+    _db.close()
+except Exception:
+    pass
 
 app = FastAPI(title="EquityAtlas API")
 
@@ -23,6 +35,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.get("/")
+def health_check():
+    return {"status": "ok", "service": "EquityAtlas NSE API"}
+
+
 def get_db():
     db = SessionLocal()
     try:
@@ -30,17 +48,21 @@ def get_db():
     finally:
         db.close()
 
+
 class RegisterRequest(BaseModel):
     full_name: str
     email: str
     password: str
 
+
 class LoginRequest(BaseModel):
     email: str
     password: str
 
+
 class ChatRequest(BaseModel):
     message: str
+
 
 def query_free_knowledge_apis(user_question: str) -> str:
     """
@@ -50,7 +72,6 @@ def query_free_knowledge_apis(user_question: str) -> str:
     """
     headers = {"User-Agent": "EquityAtlasMarketBot/2.0"}
 
-    # Clean natural-language question prefixes to get core search terms
     clean_q = re.sub(
         r"^(what is|what are|tell me|explain|define|how does|how do|meaning of|difference between)\s+",
         "",
@@ -96,6 +117,7 @@ def query_free_knowledge_apis(user_question: str) -> str:
 
     return ""
 
+
 @app.post("/api/auth/register")
 def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
     clean_email = req.email.lower().strip()
@@ -103,7 +125,7 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(
             status_code=400,
-            detail="Account already exists with this email. Please log in instead."
+            detail="Account already exists with this email. Please log in instead.",
         )
     if len(req.password) < 6:
         raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
@@ -111,12 +133,13 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
     new_user = User(
         full_name=req.full_name.strip(),
         email=clean_email,
-        hashed_password=get_password_hash(req.password)
+        hashed_password=get_password_hash(req.password),
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
     return {"message": "Registration successful! Please log in."}
+
 
 @app.post("/api/auth/login")
 def login_user(req: LoginRequest, db: Session = Depends(get_db)):
@@ -131,9 +154,10 @@ def login_user(req: LoginRequest, db: Session = Depends(get_db)):
         "token_type": "bearer",
         "user": {
             "full_name": user.full_name,
-            "email": user.email
-        }
+            "email": user.email,
+        },
     }
+
 
 @app.post("/api/chat")
 def market_chatbot(
@@ -238,7 +262,7 @@ def market_chatbot(
             return {"reply": "Top 5 NSE Losers (Live SQLite Data):\n\n" + "\n".join(lines)}
 
     # 7. Dynamic SQLite Query: Lowest P/E (Undervalued) Stocks
-    if ("lowest p/e" in q or "low pe" in q or "undervalued" in q or "cheap valuation" in q):
+    if "lowest p/e" in q or "low pe" in q or "undervalued" in q or "cheap valuation" in q:
         low_pe_stocks = (
             db.query(Stock)
             .filter(Stock.pe_ratio.isnot(None), Stock.pe_ratio > 0, Stock.last_price.isnot(None))
@@ -279,7 +303,7 @@ def market_chatbot(
         "share", "live", "for", "show", "roi", "roe", "roa", "pe", "ratio", "market",
         "cap", "dividend", "yield", "give", "find", "return", "on", "investment", "equity",
         "meaning", "define", "explain", "how", "to", "in", "a", "an", "news", "latest",
-        "company", "business", "does", "do", "summary"
+        "company", "business", "does", "do", "summary",
     }
     raw_tokens = [w.strip("?.!,\"'()") for w in msg.split()]
     candidate_symbols = [
@@ -311,7 +335,6 @@ def market_chatbot(
                 matched_stock.last_price = live
                 db.commit()
 
-            # If user asked specifically for NEWS on this stock
             if "news" in q or "headline" in q:
                 news_items = getattr(ticker, "news", []) or []
                 if news_items:
@@ -381,7 +404,7 @@ def market_chatbot(
                 )
             }
 
-    # 10. Investment-Only Guardrail + Dynamic Free API Search (DuckDuckGo + Wikipedia Search API)
+    # 10. Investment-Only Guardrail + Dynamic Free API Search
     investment_keywords = {
         "stock", "share", "invest", "investment", "investing", "investor", "equity",
         "equities", "nse", "bse", "nifty", "sensex", "mutual", "fund", "etf", "bond",
@@ -393,7 +416,7 @@ def market_chatbot(
         "sip", "ipo", "bull", "bear", "inflation", "dividend", "p/e", "pe ratio",
         "market cap", "hedging", "derivative", "option", "future", "commodit", "gold",
         "reit", "fii", "dii", "sebi", "rbi", "interest rate", "repo rate", "gdp",
-        "recession", "liquidity", "solvency", "leverage", "amortization", "depreciation"
+        "recession", "liquidity", "solvency", "leverage", "amortization", "depreciation",
     }
 
     if not any(kw in q for kw in investment_keywords):
@@ -404,7 +427,6 @@ def market_chatbot(
             )
         }
 
-    # Dynamically fetch answer from DuckDuckGo + Wikipedia Search REST API
     dynamic_answer = query_free_knowledge_apis(msg)
     if dynamic_answer:
         return {"reply": dynamic_answer}
@@ -415,6 +437,7 @@ def market_chatbot(
             "(like 'TCS', 'INFY', 'HDFCBANK') or any financial concept like 'EBITDA', 'Compounding', 'SIP', 'Market Cap', or 'Nifty 50'."
         )
     }
+
 
 @app.get("/api/sectors")
 def get_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -427,9 +450,10 @@ def get_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(
             "name": sec.name,
             "slug": sec.slug,
             "subsector_count": len(sec.subsectors),
-            "stock_count": stock_count
+            "stock_count": stock_count,
         })
     return result
+
 
 @app.get("/api/sectors/{slug}")
 def get_sector_detail(slug: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -455,15 +479,16 @@ def get_sector_detail(slug: str, db: Session = Depends(get_db), current_user: Us
             "id": sub.id,
             "name": sub.name,
             "slug": sub.slug,
-            "stocks": stocks_list
+            "stocks": stocks_list,
         })
 
     return {
         "id": sector.id,
         "name": sector.name,
         "slug": sector.slug,
-        "subsectors": subsectors_data
+        "subsectors": subsectors_data,
     }
+
 
 @app.post("/api/sectors/{slug}/refresh-live")
 def refresh_sector_live_prices(
@@ -506,6 +531,7 @@ def refresh_sector_live_prices(
     db.commit()
     return {"updated": updated_count}
 
+
 @app.get("/api/search")
 def search_stocks(q: str = "", db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if not q.strip():
@@ -513,7 +539,13 @@ def search_stocks(q: str = "", db: Session = Depends(get_db), current_user: User
     term = f"%{q.strip()}%"
     matches = (
         db.query(Stock)
-        .filter((Stock.nse_symbol.ilike(term)) | (Stock.company_name.ilike(term)))
+        .filter(
+            or_(
+                Stock.symbol.ilike(term),
+                Stock.nse_symbol.ilike(term),
+                Stock.company_name.ilike(term),
+            )
+        )
         .limit(8)
         .all()
     )
@@ -527,6 +559,7 @@ def search_stocks(q: str = "", db: Session = Depends(get_db), current_user: User
         }
         for st in matches
     ]
+
 
 @app.get("/api/stocks/{symbol}")
 def get_live_stock_detail(symbol: str, period: str = "6mo", db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -563,8 +596,9 @@ def get_live_stock_detail(symbol: str, period: str = "6mo", db: Session = Depend
         "pe_ratio": stock.pe_ratio,
         "day_high": round(float(fast.day_high), 2) if getattr(fast, "day_high", None) else stock.day_high,
         "day_low": round(float(fast.day_low), 2) if getattr(fast, "day_low", None) else stock.day_low,
-        "chart": chart_data
+        "chart": chart_data,
     }
+
 
 @app.get("/api/watchlist")
 def get_watchlist(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -585,6 +619,7 @@ def get_watchlist(db: Session = Depends(get_db), current_user: User = Depends(ge
         for st in stocks
     ]
 
+
 @app.post("/api/watchlist/{symbol}")
 def add_to_watchlist(symbol: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     stock = db.query(Stock).filter(Stock.symbol == symbol).first()
@@ -600,6 +635,7 @@ def add_to_watchlist(symbol: str, db: Session = Depends(get_db), current_user: U
         db.commit()
     return {"message": f"{stock.nse_symbol} added to watchlist"}
 
+
 @app.delete("/api/watchlist/{symbol}")
 def remove_from_watchlist(symbol: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     item = (
@@ -611,6 +647,7 @@ def remove_from_watchlist(symbol: str, db: Session = Depends(get_db), current_us
         db.delete(item)
         db.commit()
     return {"message": "Removed from watchlist"}
+
 
 @app.get("/api/sectors-comparison")
 def compare_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
