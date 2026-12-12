@@ -1,0 +1,9 @@
+﻿fastapi
+uvicorn
+sqlalchemy
+yfinance
+pandas
+requests
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
