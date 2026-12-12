@@ -7,23 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
-import pandas as pd
 import yfinance as yf
-from database import SessionLocal, init_db, Sector, Subsector, Stock, User, WatchlistItem
+from database import SessionLocal, init_db, Sector, Stock, User, WatchlistItem
 from auth import get_password_hash, verify_password, create_access_token, get_current_user
 
 init_db()
-
-# Auto-seed 12 NSE sectors if running on an empty serverless /tmp database
-try:
-    _db = SessionLocal()
-    if _db.query(Sector).count() == 0:
-        import seed_data
-        if hasattr(seed_data, "seed"):
-            seed_data.seed()
-    _db.close()
-except Exception:
-    pass
 
 app = FastAPI(title="EquityAtlas API")
 
@@ -441,6 +429,7 @@ def market_chatbot(
 
 @app.get("/api/sectors")
 def get_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _ = current_user
     sectors = db.query(Sector).all()
     result = []
     for sec in sectors:
@@ -457,6 +446,7 @@ def get_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(
 
 @app.get("/api/sectors/{slug}")
 def get_sector_detail(slug: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _ = current_user
     sector = db.query(Sector).filter(Sector.slug == slug).first()
     if not sector:
         raise HTTPException(status_code=404, detail="Sector not found")
@@ -496,6 +486,7 @@ def refresh_sector_live_prices(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _ = current_user
     sector = db.query(Sector).filter(Sector.slug == slug).first()
     if not sector:
         raise HTTPException(status_code=404, detail="Sector not found")
@@ -534,6 +525,7 @@ def refresh_sector_live_prices(
 
 @app.get("/api/search")
 def search_stocks(q: str = "", db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _ = current_user
     if not q.strip():
         return []
     term = f"%{q.strip()}%"
@@ -563,6 +555,7 @@ def search_stocks(q: str = "", db: Session = Depends(get_db), current_user: User
 
 @app.get("/api/stocks/{symbol}")
 def get_live_stock_detail(symbol: str, period: str = "6mo", db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _ = current_user
     stock = db.query(Stock).filter(Stock.symbol == symbol).first()
     if not stock:
         raise HTTPException(status_code=404, detail="Stock not found")
@@ -651,6 +644,7 @@ def remove_from_watchlist(symbol: str, db: Session = Depends(get_db), current_us
 
 @app.get("/api/sectors-comparison")
 def compare_all_sectors(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _ = current_user
     sectors = db.query(Sector).all()
     comparison = []
     for sec in sectors:
