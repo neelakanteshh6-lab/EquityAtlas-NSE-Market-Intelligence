@@ -1,0 +1,1 @@
+EquityAtlas-NSE-Market-Intelligence
