@@ -39,7 +39,7 @@ export default function AuthPage({ onLoginSuccess, darkMode, setDarkMode }) {
 
     try {
       if (isLogin) {
-        const res = await axios.post("http://127.0.0.1:8000/api/auth/login", {
+        const res = await axios.post("https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#//api/auth/login", {
           email: email.trim(),
           password,
         });
@@ -59,7 +59,7 @@ export default function AuthPage({ onLoginSuccess, darkMode, setDarkMode }) {
         onLoginSuccess(userData, token);
         navigate("/");
       } else {
-        await axios.post("http://127.0.0.1:8000/api/auth/register", {
+        await axios.post("https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#//api/auth/register", {
           full_name: fullName.trim(),
           email: email.trim(),
           password,

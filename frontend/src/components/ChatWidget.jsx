@@ -37,7 +37,7 @@ export default function ChatWidget({ darkMode }) {
     try {
       const token = sessionStorage.getItem("ea_token");
       const res = await axios.post(
-        "http://127.0.0.1:8000/api/chat",
+        "https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#//api/chat",
         { message: clean },
         { headers: { Authorization: `Bearer ${token}` } }
       );

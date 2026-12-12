@@ -12,7 +12,7 @@ export default function StockDetail({ darkMode }) {
   useEffect(() => {
     const token = sessionStorage.getItem("ea_token");
     axios
-      .get(`http://127.0.0.1:8000/api/stocks/${symbol}?period=${period}`, {
+      .get(`https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#//api/stocks/${symbol}?period=${period}`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => setStock(res.data));
@@ -22,7 +22,7 @@ export default function StockDetail({ darkMode }) {
     try {
       const token = sessionStorage.getItem("ea_token");
       await axios.post(
-        `http://127.0.0.1:8000/api/watchlist/${encodeURIComponent(stock.symbol)}`,
+        `https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#//api/watchlist/${encodeURIComponent(stock.symbol)}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );

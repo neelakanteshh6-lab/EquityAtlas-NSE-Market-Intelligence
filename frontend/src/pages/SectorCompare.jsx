@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
-const API_BASE = "http://127.0.0.1:8000";
+const API_BASE = "https://equity-atlas-nse-market-intelligence-b29v-eafc884y6.vercel.app/docs#/";
 
 export default function SectorCompare({ darkMode }) {
   const [sectors, setSectors] = useState([]);
