@@ -1,7 +1,8 @@
 import os
 import shutil
-from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from datetime import datetime
+from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime, UniqueConstraint
+from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SOURCE_DB = os.path.join(BASE_DIR, "equityatlas.db")
@@ -21,15 +22,6 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
-from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime
-from sqlalchemy.orm import declarative_base, sessionmaker, relationship
-from datetime import datetime
-
-DATABASE_URL = "sqlite:///./equityatlas.db"
-
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
 
 class Sector(Base):
     __tablename__ = "sectors"
@@ -37,6 +29,7 @@ class Sector(Base):
     name = Column(String, unique=True, index=True)
     slug = Column(String, unique=True, index=True)
     subsectors = relationship("Subsector", back_populates="sector")
+
 
 class Subsector(Base):
     __tablename__ = "subsectors"
@@ -46,6 +39,7 @@ class Subsector(Base):
     sector_id = Column(Integer, ForeignKey("sectors.id"))
     sector = relationship("Sector", back_populates="subsectors")
     stocks = relationship("Stock", back_populates="subsector")
+
 
 class Stock(Base):
     __tablename__ = "stocks"
@@ -62,7 +56,6 @@ class Stock(Base):
     updated_at = Column(DateTime, default=datetime.utcnow)
     subsector = relationship("Subsector", back_populates="stocks")
 
-# ... keep existing imports and Sector, Subsector, Stock models ...
 
 class User(Base):
     __tablename__ = "users"
@@ -72,7 +65,6 @@ class User(Base):
     hashed_password = Column(String)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-from sqlalchemy import Column, Integer, String, ForeignKey, UniqueConstraint
 
 class WatchlistItem(Base):
     __tablename__ = "watchlist_items"
@@ -80,6 +72,7 @@ class WatchlistItem(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     stock_symbol = Column(String, ForeignKey("stocks.symbol"), nullable=False)
     __table_args__ = (UniqueConstraint("user_id", "stock_symbol", name="uq_user_stock"),)
-    
+
+
 def init_db():
     Base.metadata.create_all(bind=engine)
