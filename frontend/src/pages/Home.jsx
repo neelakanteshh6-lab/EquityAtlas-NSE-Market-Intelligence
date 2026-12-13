@@ -10,7 +10,7 @@ export default function Home({ darkMode }) {
   useEffect(() => {
     const token = sessionStorage.getItem("ea_token");
     axios
-      .get("https://equity-atlas-nse-market-intelligence-b29v.vercel.app/api/sectors", {
+      .get("/api/sectors", {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => setSectors(res.data))

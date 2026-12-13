@@ -24,7 +24,7 @@ export default function SectorView({ darkMode }) {
     try {
       const token = sessionStorage.getItem("ea_token");
       await axios.post(
-        `https://equity-atlas-nse-market-intelligence-b29v.vercel.app/api/watchlist/${encodeURIComponent(symbol)}`,
+        `/api/watchlist/${encodeURIComponent(symbol)}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -48,7 +48,7 @@ export default function SectorView({ darkMode }) {
 
   const fetchSectorData = async () => {
     const token = sessionStorage.getItem("ea_token");
-    const res = await axios.get(`https://equity-atlas-nse-market-intelligence-b29v.vercel.app/api/sectors/${slug}`, {
+    const res = await axios.get(`/api/sectors/${slug}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     setSector(res.data);
@@ -76,7 +76,7 @@ export default function SectorView({ darkMode }) {
     try {
       const token = sessionStorage.getItem("ea_token");
       await axios.post(
-        `https://equity-atlas-nse-market-intelligence-b29v.vercel.app/api/sectors/${slug}/refresh-live`,
+        `/api/sectors/${slug}/refresh-live`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
