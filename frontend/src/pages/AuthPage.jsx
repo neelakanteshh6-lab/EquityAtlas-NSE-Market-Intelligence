@@ -330,7 +330,7 @@ export default function AuthPage({ onLoginSuccess, darkMode, setDarkMode }) {
 
             <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-500" />
-              <span>Protected by JWT encryption • Auto-logout on exit</span>
+              <span>Protected by JWT authentication • Session-only sign-in</span>
             </div>
           </div>
         </div>

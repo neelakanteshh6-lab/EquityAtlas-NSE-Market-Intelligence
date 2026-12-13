@@ -19,18 +19,9 @@ axios.interceptors.request.use((config) => {
   return config;
 });
 
-function SecurityManager({ token, onLogout }) {
+function SecurityManager({ onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const handleLeaveSite = () => {
-      sessionStorage.removeItem("ea_token");
-      sessionStorage.removeItem("ea_user");
-    };
-    window.addEventListener("pagehide", handleLeaveSite);
-    return () => window.removeEventListener("pagehide", handleLeaveSite);
-  }, []);
 
   useEffect(() => {
     const handlePageShow = () => {
@@ -92,7 +83,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <SecurityManager token={token} onLogout={handleLogout} />
+      <SecurityManager onLogout={handleLogout} />
       <div
         className={`min-h-screen transition-colors ${
           darkMode ? "bg-slate-950 text-slate-100" : "bg-slate-50 text-slate-900"

@@ -1,4 +1,6 @@
 import json
+import logging
+import os
 import re
 import urllib.request
 import urllib.parse
@@ -11,14 +13,33 @@ import yfinance as yf
 from database import SessionLocal, init_db, Sector, Stock, User, WatchlistItem
 from auth import get_password_hash, verify_password, create_access_token, get_current_user
 
+logger = logging.getLogger("equityatlas")
+
 init_db()
 try:
     _db = SessionLocal()
     if _db.query(Sector).count() == 0:
-        import seed_data
-        if hasattr(seed_data, "seed"):
-            seed_data.seed()
-    if not _db.query(User).filter(User.email == "demo@equityatlas.in").first():
+        sector_names = [
+            "Financial Services",
+            "Technology",
+            "Healthcare",
+            "Consumer Cyclical",
+            "Consumer Defensive",
+            "Industrials",
+            "Energy",
+            "Basic Materials",
+            "Communication Services",
+            "Utilities",
+            "Real Estate",
+            "Diversified & Others",
+        ]
+        for sector_name in sector_names:
+            slug = re.sub(r"[^a-z0-9]+", "-", sector_name.lower()).strip("-")
+            _db.add(Sector(name=sector_name, slug=slug))
+        _db.commit()
+    if not os.environ.get("VERCEL") and not _db.query(User).filter(
+        User.email == "demo@equityatlas.in"
+    ).first():
         _db.add(
             User(
                 full_name="Demo Investor",
@@ -27,9 +48,12 @@ try:
             )
         )
         _db.commit()
-    _db.close()
 except Exception:
-    pass
+    logger.exception("Failed to initialize the database")
+    raise
+finally:
+    if "_db" in locals():
+        _db.close()
 
 app = FastAPI(title="EquityAtlas API")
 
@@ -43,6 +67,7 @@ app.add_middleware(
 
 
 @app.get("/")
+@app.get("/api/health")
 def health_check():
     return {"status": "ok", "service": "EquityAtlas NSE API"}
 
@@ -285,11 +310,7 @@ def market_chatbot(
 
     # 8. Dynamic SQLite Query: Stocks Under a Given Price (e.g., "stocks under 500")
     if "under" in q or "below" in q:
-        nums = [
-            float(w.replace("₹", "").replace(",", ""))
-            for w in q.split()
-            if w.replace("₹", "").replace(",", "").isdigit()
-        ]
+        nums = [float(value) for value in re.findall(r"(?:₹)?\d+(?:\.\d+)?", q)]
         if nums:
             limit_price = nums[0]
             matches = (

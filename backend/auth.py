@@ -7,7 +7,14 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from database import SessionLocal, User
 
-SECRET_KEY = "equityatlas-super-secret-jwt-key-change-me"
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
+if os.environ.get("VERCEL"):
+    if not SECRET_KEY:
+        raise RuntimeError("Set JWT_SECRET_KEY in the Vercel project environment.")
+    if len(SECRET_KEY) < 32:
+        raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters on Vercel.")
+elif not SECRET_KEY:
+    SECRET_KEY = "local-development-only-secret"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 

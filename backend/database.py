@@ -1,24 +1,30 @@
 import os
-import shutil
 from datetime import datetime
 from sqlalchemy import create_engine, Column, Integer, String, Float, ForeignKey, DateTime, UniqueConstraint
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SOURCE_DB = os.path.join(BASE_DIR, "equityatlas.db")
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
 
-if os.environ.get("VERCEL"):
-    DB_PATH = "/tmp/equityatlas.db"
-    if not os.path.exists(DB_PATH) and os.path.exists(SOURCE_DB):
-        shutil.copy2(SOURCE_DB, DB_PATH)
+if os.environ.get("VERCEL") and not DATABASE_URL:
+    raise RuntimeError(
+        "Set DATABASE_URL (or POSTGRES_URL) to a persistent PostgreSQL database on Vercel."
+    )
+
+if DATABASE_URL:
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+    elif DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+    SQLALCHEMY_DATABASE_URL = DATABASE_URL
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True)
 else:
-    DB_PATH = SOURCE_DB
+    SQLALCHEMY_DATABASE_URL = f"sqlite:///{SOURCE_DB}"
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+    )
 
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
-
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
